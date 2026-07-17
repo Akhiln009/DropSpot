@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Rental Return Suite</title>
+    <style>
+        :root { 
+            --primary: #1a73e8; 
+            --primary-hover: #1557b0;
+            --bg: #f0f2f5; 
+            --card-bg: #ffffff;
+            --text: #202124;
+            --text-muted: #5f6368;
+            --border: #dadce0;
+            --success: #34a853;
+            --warning: #fbbc04;
+            --error: #ea4335;
+        }
+        body.dark-mode {
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --text: #e8eaed;
+            --text-muted: #9aa0a6;
+            --border: #3c4043;
+        }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: var(--bg); color: var(--text); margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box;
+            transition: background 0.3s, color 0.3s;
+        }
+        
+        .app-container {
+            width: 100%; max-width: 1000px; background: var(--card-bg); border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15); overflow: hidden; display: flex; flex-direction: column;
+            max-height: 90vh; transition: background 0.3s;
+        }
+
+        /* Header & Dark Mode */
+        .app-header {
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px 25px; background: var(--primary); color: white;
+        }
+        .app-header h1 { margin: 0; font-size: 1.2rem; }
+        .theme-toggle { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 12px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+
+        /* Tabs Navigation */
+        .tab-nav { display: flex; background: var(--card-bg); border-bottom: 1px solid var(--border); }
+        .tab-btn {
+            flex: 1; padding: 15px 5px; border: none; background: transparent; font-size: 0.95rem; font-weight: 600;
+            color: var(--text-muted); cursor: pointer; transition: 0.2s; border-bottom: 3px solid transparent;
+        }
+        .tab-btn:hover { background: rgba(150,150,150,0.1); }
+        .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+
+        /* Tab Content */
+        .tab-content { display: none; padding: 25px; overflow-y: auto; flex-grow: 1; }
+        .tab-content.active { display: block; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c1c2c5; border-radius: 4px; }
+
+        /* Typography & Forms */
+        h2 { margin: 0 0 1.5rem; color: var(--text); font-size: 1.5rem; }
+        p.subtitle { color: var(--text-muted); margin-top: -1rem; margin-bottom: 1.5rem; font-size: 0.9rem; }
+        label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; }
+        select, input[type="time"] { 
+            width: 100%; padding: 14px; margin-bottom: 1.5rem; background: var(--bg); 
+            border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; color: var(--text); 
+            outline: none; transition: 0.2s; box-sizing: border-box; color-scheme: light dark;
+        }
+        select:focus, input[type="time"]:focus { border-color: var(--primary); }
+        select:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        button.action-btn, a.action-btn {
+            display: inline-block; width: 100%; padding: 16px; background: var(--primary); color: white;
+            border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; text-align: center;
+            text-decoration: none; cursor: pointer; transition: 0.2s; box-sizing: border-box;
+        }
+        button.action-btn:hover, a.action-btn:hover { filter: brightness(0.9); }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .btn-group > * { flex: 1; min-width: 120px; }
+        .btn-gas { background: var(--warning) !important; color: #000 !important; }
+
+        /* Map Layout */
+        .map-layout { display: flex; flex-direction: column; gap: 20px; }
+        @media(min-width: 768px) {
+            .map-layout { flex-direction: row; }
+            .map-controls { width: 35%; flex-shrink: 0; }
+            .map-frame-wrapper { flex-grow: 1; min-height: 450px; display: flex; flex-direction: column; gap: 10px; }
+        }
+        .map-frame { border: 1px solid var(--border); border-radius: 12px; flex-grow: 1; background: var(--bg); position: relative; min-height: 300px; }
+        iframe { width: 100%; height: 100%; border: none; border-radius: 12px; position: absolute; top: 0; left: 0; }
+        .hidden { display: none !important; }
+        
+        /* Timeline */
+        .timeline-result { margin-top: 20px; padding: 20px; background: rgba(26,115,232,0.1); border-radius: 12px; border-left: 5px solid var(--primary); }
+        .timeline-error { margin-top: 20px; padding: 15px; background: rgba(234,67,53,0.1); color: var(--error); border-radius: 8px; font-weight: bold; text-align: center; }
+        .timeline-step { margin-bottom: 15px; font-size: 1.1rem; }
+        .timeline-step strong { color: var(--primary); font-size: 1.2rem; display: inline-block; width: 80px; }
+
+        /* Checklist */
+        .check-item { display: flex; align-items: center; padding: 15px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .check-item:hover { background: rgba(150,150,150,0.1); }
+        .check-item input { margin-right: 15px; width: 20px; height: 20px; cursor: pointer; }
+        .check-item.done { background: rgba(52,168,83,0.1); border-color: var(--success); opacity: 0.8; text-decoration: line-through; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="app-header">
+        <h1>🚗 Rental Return Suite</h1>
+        <button class="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+
+    <!-- Navigation -->
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('mapTab', this)">📍 Map & Nav</button>
+        <button class="tab-btn" onclick="switchTab('plannerTab', this)">⏱️ Buffer Planner</button>
+        <button class="tab-btn" onclick="switchTab('checklistTab', this)">📋 Checklist</button>
+    </div>
+
+    <!-- PAGE 1: MAP PINPOINTER -->
+    <div id="mapTab" class="tab-content active">
+        <div class="map-layout">
+            <div class="map-controls">
+                <h2>Find Return Gate</h2>
+                <p class="subtitle">Get exact barrier coordinates.</p>
+                <label>1. Region</label>
+                <select id="country"><option value="">Select Region</option></select>
+
+                <label>2. Airport</label>
+                <select id="airport" disabled><option value="">Select Region First</option></select>
+
+                <label>3. Agency</label>
+                <select id="company" disabled><option value="">Select Airport First</option></select>
+            </div>
+
+            <div class="map-frame-wrapper">
+                <div class="map-frame">
+                    <div id="placeholder" style="color: var(--text-muted); text-align: center; padding: 40px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%;">
+                        Select an agency to load the drop-off zone.
+                    </div>
+                    <iframe id="mapFrame" class="hidden" allowfullscreen loading="lazy"></iframe>
+                </div>
+                
+                <!-- ACTION BUTTONS -->
+                <div id="mapActions" class="btn-group hidden">
+                    <a href="#" id="gasBtn" class="action-btn btn-gas" target="_blank">⛽ Nearby Gas</a>
+                    <a href="#" id="navAppBtn" class="action-btn" target="_blank">🧭 Open in App</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: BUFFER PLANNER -->
+    <div id="plannerTab" class="tab-content">
+        <h2>Return Timeline</h2>
+        <p class="subtitle">Calculate exactly when to pull into the rental lot.</p>
+        <label>Flight Departure Time</label>
+        <input type="time" id="depTime" required>
+
+        <label>Flight Type</label>
+        <select id="flightType">
+            <option value="domestic">Domestic (Standard Buffer)</option>
+            <option value="intl">International (Extended Buffer)</option>
+        </select>
+
+        <button class="action-btn" onclick="calculateTimeline()">Generate Timeline</button>
+        <div id="timelineOutput" class="timeline-result hidden"></div>
+    </div>
+
+    <!-- PAGE 3: RETURN CHECKLIST -->
+    <div id="checklistTab" class="tab-content">
+        <h2>Pre-Return Protection</h2>
+        <p class="subtitle">Complete this before handing over the keys.</p>
+        
+        <label>Documentation (Take Photos)</label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Dashboard (Fuel Gauge & Mileage)</span></label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Front Bumper & Windshield</span></label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Rear Bumper & Trunk</span></label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Passenger Side (Doors/Wheels)</span></label>
+
+        <label style="margin-top: 25px;">Property Sweep</label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Glovebox (Toll passes, paperwork)</span></label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Center Console (USB Cables, chargers)</span></label>
+        <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)"> <span>Under Seats (Phones, sunglasses, wallets)</span></label>
+    </div>
+
+</div>
+
+<script>
+    // --- THEME LOGIC ---
+    let isDark = false;
+    function toggleTheme() {
+        isDark = !isDark;
+        document.body.classList.toggle('dark-mode', isDark);
+        document.querySelector('.theme-toggle').innerText = isDark ? '☀️ Light' : '🌙 Dark';
+    }
+
+    // --- TAB LOGIC ---
+    function switchTab(tabId, btnElement) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btnElement.classList.add('active');
+    }
+
+    // --- CHECKLIST LOGIC ---
+    function toggleCheck(checkbox) {
+        checkbox.parentElement.classList.toggle('done', checkbox.checked);
+    }
+
+    // --- PLANNER LOGIC ---
+    function calculateTimeline() {
+        const timeInput = document.getElementById('depTime').value;
+        const flightType = document.getElementById('flightType').value;
+        const output = document.getElementById('timelineOutput');
+        
+        if(!timeInput) {
+            output.innerHTML = "Please enter your flight departure time.";
+            output.className = "timeline-error";
+            return;
+        }
+
+        const [hours, minutes] = timeInput.split(':').map(Number);
+        const depDate = new Date(); depDate.setHours(hours, minutes, 0);
+
+        const bufferMins = flightType === 'intl' ? 210 : 150;
+        const returnDate = new Date(depDate.getTime() - bufferMins * 60000);
+        const terminalDate = new Date(depDate.getTime() - (bufferMins - 30) * 60000);
+        const boardingDate = new Date(depDate.getTime() - 40 * 60000);
+
+        const fmt = d => d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+        output.innerHTML = `
+            <div class="timeline-step"><strong>${fmt(returnDate)}</strong> : Arrive at Rental Return</div>
+            <div class="timeline-step"><strong>${fmt(terminalDate)}</strong> : Arrive at Terminal via Shuttle</div>
+            <div class="timeline-step"><strong>${fmt(boardingDate)}</strong> : Boarding Starts</div>
+            <div class="timeline-step"><strong>${fmt(depDate)}</strong> : Flight Departs ✈️</div>
+        `;
+        output.className = "timeline-result";
+    }
+
+    // --- MAP LOGIC & DATABASE ---
+    const db = {
+        "USA": {
+            "Atlanta (ATL)": { "_common": { lat: 33.65213, lng: -84.44422 }, companies: ["Hertz", "Enterprise", "Avis", "National", "Alamo", "Sixt"] },
+            "Los Angeles (LAX)": { "_common": { lat: 33.95352, lng: -118.37684 }, companies: ["Hertz", "Avis", "Sixt", "Enterprise", "National"] },
+            "Dallas (DFW)": { "_common": { lat: 32.89984, lng: -97.04031 }, companies: ["Hertz", "Avis", "National", "Enterprise", "Budget"] },
+            "Chicago (ORD)": { "_common": { lat: 41.99554, lng: -87.87851 }, companies: ["Hertz", "Avis", "Enterprise", "Alamo"] },
+            "Denver (DEN)": { "_common": { lat: 39.84501, lng: -104.67375 }, companies: ["Hertz", "Enterprise", "Avis", "Budget", "Dollar"] },
+            "Orlando (MCO)": {
+                 "_split": { "Hertz": { lat: 28.43121, lng: -81.30815 }, "Avis": { lat: 28.43121, lng: -81.30815 }, "Sixt (Off-site)": { lat: 28.44800, lng: -81.30900 } }
+            },
+            "Miami (MIA)": { "_common": { lat: 25.80205, lng: -80.26401 }, companies: ["Hertz", "Sixt", "Avis", "Enterprise", "National"] },
+            "San Francisco (SFO)": { "_common": { lat: 37.62851, lng: -122.40052 }, companies: ["Hertz", "Avis", "National", "Sixt"] },
+            "Seattle (SEA)": { "_common": { lat: 47.4630, lng: -122.3350 }, companies: ["Hertz", "Enterprise", "Avis", "Budget"] },
+            "Phoenix (PHX)": { "_common": { lat: 33.4350, lng: -112.0230 }, companies: ["Hertz", "Avis", "Sixt", "Enterprise"] },
+            "Boston (BOS)": { "_common": { lat: 42.3680, lng: -71.0180 }, companies: ["Hertz", "Enterprise", "Avis", "Budget"] },
+            "Honolulu (HNL)": { "_common": { lat: 21.3325, lng: -157.9170 }, companies: ["Hertz", "Avis", "Enterprise", "Alamo", "National"] }
+        },
+        "Canada": {
+            "Toronto (YYZ)": { "_common": { lat: 43.6820, lng: -79.6120 }, companies: ["Hertz", "Avis", "Enterprise", "National"] },
+            "Vancouver (YVR)": { "_common": { lat: 49.1940, lng: -123.1780 }, companies: ["Hertz", "Avis", "Budget", "Enterprise"] }
+        },
+        "Europe": {
+            "London Heathrow (LHR)": {
+                "_split": { "Avis / Budget": { lat: 51.47021, lng: -0.45912 }, "Hertz": { lat: 51.47721, lng: -0.44855 }, "Enterprise": { lat: 51.47750, lng: -0.44810 }, "Sixt": { lat: 51.47520, lng: -0.43550 }, "Europcar": { lat: 51.47780, lng: -0.45010 } }
+            },
+            "London Gatwick (LGW)": {
+                 "_split": { "Hertz": { lat: 51.15372, lng: -0.18214 }, "Europcar": { lat: 51.15950, lng: -0.17850 }, "Enterprise": { lat: 51.16100, lng: -0.17700 } }
+            },
+            "Paris (CDG)": {
+                "_split": { "Hertz (Terminal 1)": { lat: 49.01420, lng: 2.54350 }, "Hertz (Terminal 2)": { lat: 49.00350, lng: 2.57100 }, "Avis (T1)": { lat: 49.01420, lng: 2.54350 }, "Avis (T2)": { lat: 49.00350, lng: 2.57100 }, "Europcar (T1/T2)": { lat: 49.01420, lng: 2.54350 } }
+            },
+            "Frankfurt (FRA)": { "_common": { lat: 50.05121, lng: 8.57112 }, companies: ["Sixt", "Hertz", "Avis", "Enterprise", "Europcar"] },
+            "Munich (MUC)": { "_common": { lat: 48.35372, lng: 11.78505 }, companies: ["Sixt", "Hertz", "Avis", "Enterprise", "Europcar"] },
+            "Amsterdam (AMS)": { "_common": { lat: 52.31051, lng: 4.76832 }, companies: ["Hertz", "Sixt", "Europcar", "Avis"] },
+            "Madrid (MAD)": {
+                "_split": { "Hertz (T1)": { lat: 40.4655, lng: -3.5715 }, "Hertz (T4)": { lat: 40.4915, lng: -3.5935 }, "Sixt (T1)": { lat: 40.4655, lng: -3.5715 }, "Sixt (T4)": { lat: 40.4915, lng: -3.5935 } }
+            },
+            "Barcelona (BCN)": {
+                "_split": { "Hertz (T1)": { lat: 41.2905, lng: 2.0725 }, "Hertz (T2)": { lat: 41.3031, lng: 2.0760 }, "Sixt (T1)": { lat: 41.2905, lng: 2.0725 }, "Sixt (T2)": { lat: 41.3031, lng: 2.0760 } }
+            },
+            "Rome (FCO)": { "_common": { lat: 41.7950, lng: 12.2510 }, companies: ["Hertz", "Avis", "Sixt", "Europcar", "Maggiore"] }
+        },
+        "Asia / Middle East": {
+            "Dubai (DXB)": {
+                 "_split": { "Hertz (Terminal 1)": { lat: 25.24850, lng: 55.35250 }, "Hertz (Terminal 3)": { lat: 25.24393, lng: 55.36020 }, "Sixt (Terminal 1)": { lat: 25.24850, lng: 55.35250 }, "Sixt (Terminal 3)": { lat: 25.24393, lng: 55.36020 } }
+            },
+            "Doha (DOH)": { "_common": { lat: 25.2731, lng: 51.6081 }, companies: ["Hertz", "Avis", "Budget", "Europcar"] },
+            "Tokyo Haneda (HND)": {
+                 "_split": { "Toyota / Hertz": { lat: 35.5451, lng: 139.7610 }, "Nissan": { lat: 35.5472, lng: 139.7645 }, "Nippon": { lat: 35.5460, lng: 139.7620 } }
+            },
+            "Tokyo Narita (NRT)": {
+                "_split": { "Toyota (T1)": { lat: 35.7650, lng: 140.3850 }, "Toyota (T2)": { lat: 35.7725, lng: 140.3920 } }
+            },
+            "Singapore (SIN)": { "_common": { lat: 1.3546, lng: 103.9864 }, companies: ["Hertz", "Avis", "Budget"] },
+            "Seoul Incheon (ICN)": {
+                "_split": { "Lotte Rent-a-Car (T1)": { lat: 37.4602, lng: 126.4407 }, "Lotte Rent-a-Car (T2)": { lat: 37.4680, lng: 126.4320 } }
+            }
+        },
+        "Oceania": {
+            "Sydney (SYD)": {
+                "_split": { "Hertz (Intl T1)": { lat: -33.9399, lng: 151.1753 }, "Hertz (Dom T2/T3)": { lat: -33.9320, lng: 151.1830 }, "Avis (Intl T1)": { lat: -33.9399, lng: 151.1753 }, "Avis (Dom T2/T3)": { lat: -33.9320, lng: 151.1830 } }
+            },
+            "Melbourne (MEL)": { "_common": { lat: -37.6690, lng: 144.8410 }, companies: ["Hertz", "Avis", "Europcar", "Sixt", "Redspot"] },
+            "Auckland (AKL)": {
+                "_split": { "Avis (International)": { lat: -37.0081, lng: 174.7850 }, "Avis (Domestic)": { lat: -37.0045, lng: 174.7890 } }
+            }
+        },
+        "Latin America & Africa": {
+            "São Paulo (GRU)": { "_common": { lat: -23.4356, lng: -46.4731 }, companies: ["Localiza", "Movida", "Unidas", "Hertz"] },
+            "Mexico City (MEX)": {
+                "_split": { "Hertz (T1)": { lat: 19.4361, lng: -99.0719 }, "Hertz (T2)": { lat: 19.4320, lng: -99.0740 } }
+            },
+            "Cancun (CUN)": { "_common": { lat: 21.0365, lng: -86.8771 }, companies: ["Hertz", "Avis", "Europcar", "Enterprise"] },
+            "Johannesburg (JNB)": { "_common": { lat: -26.1367, lng: 28.2411 }, companies: ["Avis", "Hertz", "Europcar", "Bidvest"] }
+        }
+    };
+
+    const cSel = document.getElementById('country'), aSel = document.getElementById('airport'), coSel = document.getElementById('company');
+    const frame = document.getElementById('mapFrame'), placeholder = document.getElementById('placeholder'), actions = document.getElementById('mapActions');
+    const gasBtn = document.getElementById('gasBtn'), navAppBtn = document.getElementById('navAppBtn');
+
+    Object.keys(db).sort().forEach(c => cSel.add(new Option(c, c)));
+
+    cSel.onchange = () => {
+        aSel.innerHTML = '<option value="">Select Airport</option>'; aSel.disabled = !cSel.value;
+        coSel.innerHTML = '<option value="">Select Airport First</option>'; coSel.disabled = true;
+        frame.classList.add('hidden'); actions.classList.add('hidden'); placeholder.classList.remove('hidden');
+        if(cSel.value) Object.keys(db[cSel.value]).sort().forEach(a => aSel.add(new Option(a, a)));
+    }
+
+    aSel.onchange = () => {
+        coSel.innerHTML = '<option value="">Select Agency</option>'; coSel.disabled = !aSel.value;
+        frame.classList.add('hidden'); actions.classList.add('hidden'); placeholder.classList.remove('hidden');
+        if(aSel.value) {
+            const apt = db[cSel.value][aSel.value];
+            if(apt._common) apt.companies.sort().forEach(c => coSel.add(new Option(c, c)));
+            else if(apt._split) Object.keys(apt._split).sort().forEach(c => coSel.add(new Option(c, c)));
+        }
+    }
+
+    coSel.onchange = () => {
+        if(coSel.value) {
+            const apt = db[cSel.value][aSel.value];
+            const loc = apt._common ? apt._common : apt._split[coSel.value];
+            
+            // 1. Embed iframe (Satellite view, zoomed into gate)
+            frame.src = `https://maps.google.com/maps?q=${loc.lat},${loc.lng}&z=18&t=k&output=embed&iwloc=near`;
+            
+            // 2. Setup Gas Station Link (Search nearby)
+            gasBtn.href = `https://www.google.com/maps/search/gas+station/@${loc.lat},${loc.lng},15z`;
+            
+            // 3. Setup Native App Link (Directions)
+            navAppBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}&travelmode=driving`;
+            
+            placeholder.classList.add('hidden');
+            frame.classList.remove('hidden');
+            actions.classList.remove('hidden');
+        } else {
+            frame.classList.add('hidden'); actions.classList.add('hidden'); placeholder.classList.remove('hidden');
+        }
+    }
+</script>
+
+</body>
+</html>
